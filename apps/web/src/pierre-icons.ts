@@ -127,10 +127,9 @@ const LANGUAGE_FILE_NAMES: Record<string, string> = {
 
 export function syntheticFileNameForLanguageId(languageId: string): string {
   const normalized = languageId.toLowerCase();
-  return (
-    LANGUAGE_FILE_NAMES[normalized] ??
-    `file.${LANGUAGE_EXTENSION_ALIASES[normalized] ?? normalized}`
-  );
+  const lookup = (names: Record<string, string>) =>
+    Object.hasOwn(names, normalized) ? names[normalized] : undefined;
+  return lookup(LANGUAGE_FILE_NAMES) ?? `file.${lookup(LANGUAGE_EXTENSION_ALIASES) ?? normalized}`;
 }
 
 /**
@@ -140,14 +139,19 @@ export function syntheticFileNameForLanguageId(languageId: string): string {
  */
 function resolveFileSymbol(fileName: string): string | null {
   const lower = fileName.toLowerCase();
-  const exact = T3_ICON_BY_FILE_NAME[lower] ?? MATERIAL_ICON_BY_FILE_NAME[lower];
+  const exact = ownIcon(T3_ICON_BY_FILE_NAME, lower) ?? ownIcon(MATERIAL_ICON_BY_FILE_NAME, lower);
   if (exact) return exact;
   const segments = lower.split(".");
   for (let index = 1; index < segments.length; index += 1) {
-    const match = MATERIAL_ICON_BY_FILE_EXTENSION[segments.slice(index).join(".")];
+    const match = ownIcon(MATERIAL_ICON_BY_FILE_EXTENSION, segments.slice(index).join("."));
     if (match) return match;
   }
   return null;
+}
+
+// The icon maps are plain objects, so `.constructor` would resolve to Object.prototype.
+function ownIcon(icons: Readonly<Record<string, string>>, key: string): string | undefined {
+  return Object.hasOwn(icons, key) ? icons[key] : undefined;
 }
 
 /**
@@ -161,7 +165,7 @@ export function resolvePierreIconForEntry(
 ): PierreIconResolution {
   const base = basenameOfPath(pathValue).toLowerCase();
   if (kind === "directory") {
-    return { name: MATERIAL_ICON_BY_FOLDER_NAME[base] ?? MATERIAL_DEFAULT_FOLDER_ICON };
+    return { name: ownIcon(MATERIAL_ICON_BY_FOLDER_NAME, base) ?? MATERIAL_DEFAULT_FOLDER_ICON };
   }
   const symbol =
     resolveFileSymbol(base) ??
