@@ -3,6 +3,7 @@ import { it as effectIt } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { CommandAvailability, WindowsShellEnvironment } from "@t3tools/shared/shell";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Observe the existing synchronous shell probe without launching the user's login shell.
 import * as NodeChildProcess from "node:child_process";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- The fake login shell is a script the real probe spawns.
@@ -50,8 +51,11 @@ it("preserves an explicitly configured HOME", () => {
 });
 
 // The fork appends known CLI dirs (resolveKnownPosixCliDirs) after the login shell PATH.
-const KNOWN_CLI_PATH =
-  "/home/me/.opencode/bin:/home/me/.local/bin:/home/me/.bun/bin:/opt/homebrew/bin:/usr/local/bin";
+const knownCliPath = (home: string) =>
+  `${home}/.opencode/bin:${home}/.local/bin:${home}/.bun/bin:/opt/homebrew/bin:/usr/local/bin`;
+const KNOWN_CLI_PATH = knownCliPath("/home/me");
+const knownHomeCliPath = (home: string) =>
+  `${home}/.opencode/bin:${home}/.local/bin:${home}/.bun/bin`;
 
 effectIt.effect("hydrates PATH when the desktop handoff is absent", () =>
   Effect.acquireUseRelease(
@@ -75,6 +79,63 @@ effectIt.effect("hydrates PATH when the desktop handoff is absent", () =>
       }),
     (probe) => Effect.sync(() => probe.mockRestore()),
   ),
+);
+
+// The inherited PATH already holds the absolute fallback dirs, so each case only
+// depends on whether the fixture HOME has ~/.local/bin, not on this host.
+effectIt.effect("falls back to existing CLI dirs when probes return no PATH", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const cases = [
+      {
+        localBin: true,
+        inherited: (home: string) =>
+          `${home}/.nvm/bin:/usr/local/bin:/usr/bin:/opt/homebrew/bin:/usr/bin`,
+        probe: "",
+        expected: (home: string) =>
+          `${home}/.nvm/bin:/usr/local/bin:/usr/bin:/opt/homebrew/bin:${knownHomeCliPath(home)}`,
+      },
+      {
+        localBin: false,
+        inherited: () => "/usr/local/bin:/opt/homebrew/bin:/usr/bin",
+        probe: "",
+        expected: (home: string) =>
+          `/usr/local/bin:/opt/homebrew/bin:/usr/bin:${knownHomeCliPath(home)}`,
+      },
+      {
+        localBin: true,
+        inherited: () => "/usr/bin",
+        probe: "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n",
+        expected: (home: string) => `/opt/tools/bin:/usr/bin:${knownCliPath(home)}`,
+      },
+    ];
+
+    for (const testCase of cases) {
+      const home = yield* fileSystem.makeTempDirectoryScoped();
+      if (testCase.localBin) {
+        yield* fileSystem.makeDirectory(`${home}/.local/bin`, { recursive: true });
+      }
+      const env: NodeJS.ProcessEnv = {
+        HOME: home,
+        SHELL: "/bin/zsh",
+        PATH: testCase.inherited(home),
+      };
+
+      yield* Effect.acquireUseRelease(
+        Effect.sync(() =>
+          vi.spyOn(NodeChildProcess, "execFileSync").mockReturnValue(testCase.probe),
+        ),
+        () =>
+          fixPath().pipe(
+            Effect.provideService(HostProcess.Platform, "darwin"),
+            Effect.provideService(HostProcess.Environment, env),
+          ),
+        (probe) => Effect.sync(() => probe.mockRestore()),
+      );
+
+      assert.equal(env.PATH, testCase.expected(home));
+    }
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
 const timedOut = (file: string) =>
@@ -124,7 +185,6 @@ effectIt.effect("waits longer for only one hung login shell", () =>
 
         const timeouts = probe.mock.calls.map(([, , options]) => options?.timeout);
         assert.equal(timeouts.filter((timeout) => (timeout ?? 0) > 5_000).length, 1);
-        assert.equal(env.PATH, `/usr/bin:${KNOWN_CLI_PATH}`);
       }),
     (probe) => Effect.sync(() => probe.mockRestore()),
   ),
