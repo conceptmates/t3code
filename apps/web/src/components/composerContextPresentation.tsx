@@ -10,6 +10,7 @@ import type {
   ThreadContextRecord,
 } from "@t3tools/contracts";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
+import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { videoMimeType } from "@t3tools/shared/video";
 import { MessageCircleIcon, MousePointerClickIcon } from "lucide-react";
 import { createContext, type ReactElement, type ReactNode, use } from "react";
@@ -239,8 +240,9 @@ function attachmentTooltip(
   attachment: Pick<ComposerImageContextAttachment | ComposerFileAttachment, "name" | "sizeBytes">,
   upload: AttachmentUploadState | undefined,
   resolve: MessageResolver,
+  locale: string | undefined,
 ): string {
-  const lines = [attachment.name, formatAttachmentSize(attachment.sizeBytes, resolve)];
+  const lines = [attachment.name, formatAttachmentSize(attachment.sizeBytes, resolve, locale)];
   if (upload?.status === "failed") lines.push("", attachmentUploadFailureText(upload, resolve));
   return lines.join("\n");
 }
@@ -251,6 +253,7 @@ function ImageContextChip(props: {
 }) {
   const actions = use(ComposerContextActionsContext);
   const messages = useMessages();
+  const locale = useFormattingLocale();
   const suffix = useUploadStatusSuffix(props.record.id, props.upload);
   return (
     <SharedTooltipTrigger
@@ -258,12 +261,12 @@ function ImageContextChip(props: {
         <ImageChipButton
           name={props.record.name}
           previewUrl={props.record.previewUrl}
-          size={formatAttachmentSize(props.record.sizeBytes, messages)}
+          size={formatAttachmentSize(props.record.sizeBytes, messages, locale)}
           suffix={suffix}
           onClick={() => actions.expandImage(props.record.id)}
         />
       }
-      label={attachmentTooltip(props.record, props.upload, messages)}
+      label={attachmentTooltip(props.record, props.upload, messages, locale)}
       className="whitespace-pre-wrap"
     />
   );
@@ -275,11 +278,12 @@ function FileContextChip(props: {
 }) {
   const gt = useGT();
   const messages = useMessages();
+  const locale = useFormattingLocale();
   const actions = use(ComposerContextActionsContext);
   const needsReattach = composerFileNeedsReattach(props.record);
   const uploadSuffix = useUploadStatusSuffix(props.record.id, props.upload);
   const suffix = needsReattach ? gt`attach again` : uploadSuffix;
-  const size = formatAttachmentSize(props.record.sizeBytes, messages);
+  const size = formatAttachmentSize(props.record.sizeBytes, messages, locale);
   const isVideo = videoMimeType(props.record) !== null;
   return (
     <FileChip
@@ -312,7 +316,7 @@ function FileContextChip(props: {
       tooltip={
         needsReattach
           ? gt`${{ name: props.record.name }} was not saved with this draft. Attach it again to send it.`
-          : attachmentTooltip(props.record, props.upload, messages)
+          : attachmentTooltip(props.record, props.upload, messages, locale)
       }
     />
   );
