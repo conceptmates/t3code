@@ -202,5 +202,5 @@ export function ensurePierreIconSprite(): void {
   // The minimal sheet carries the chevron, dot, and lock slots our own chrome
   // shares with the tree rows.
   container.innerHTML = `${getBuiltInSpriteSheet("minimal")}${T3_ICON_SPRITE}`;
-  document.body.prepend(container);
+  document.body.append(container);
 }
