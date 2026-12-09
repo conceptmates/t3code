@@ -228,6 +228,8 @@ function layerPool(
           dispatchSnapShotEvent: () => Effect.void,
           dispatchTouchBarAction: () => Effect.void,
           zoomMain: () => Effect.die("unexpected zoom"),
+          allowThreadPopout: () => Effect.void,
+          revealThreadPopout: () => Effect.void,
           runMainContentsCommand:
             options.onMainContentsCommand ?? (() => Effect.die("unexpected main contents command")),
           syncAppearance: Effect.void,

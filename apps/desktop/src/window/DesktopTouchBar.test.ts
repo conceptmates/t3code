@@ -90,6 +90,8 @@ const layerFor = (
           Effect.sync(() => {
             recorder.actions.push(action);
           }),
+        allowThreadPopout: () => Effect.void,
+        revealThreadPopout: () => Effect.void,
         zoomMain: () => Effect.void,
         runMainContentsCommand: () => Effect.void,
         syncAppearance: Effect.void,
