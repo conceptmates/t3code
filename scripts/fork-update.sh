@@ -81,6 +81,9 @@ main() {
   local zip="$out_dir/T3-Code-$version-$arch.zip"
   [ -f "$zip" ] || fail "the desktop build failed"
 
+  progress 92 "Signing the app"
+  sign_zip "$zip" || fail "re-signing the app with the Developer ID failed"
+
   progress 97 "Pushing to the fork"
   # Fast-forward only: if origin/main moved meanwhile, the build still installs.
   git push -q origin HEAD:main || echo "push rejected; origin/main moved during the update"
@@ -89,6 +92,32 @@ main() {
 }
 
 install_deps() { vp i; }
+
+# The build comes out ad-hoc signed, so macOS ties privacy grants (Accessibility,
+# Full Disk Access) and keychain access to that one build and asks again after every
+# update. With a Developer ID certificate in the login keychain, sign the app in the
+# zip so grants follow the team ID instead, before the updater installs and opens it.
+# T3CODE_FORK_SIGN_IDENTITY picks a certificate; without any, the build stays ad-hoc.
+sign_zip() {
+  local zip="$1" identity="${T3CODE_FORK_SIGN_IDENTITY:-}" dir app rc
+  [ -n "$identity" ] || identity="$(security find-identity -v -p codesigning 2>/dev/null |
+    grep -m1 '"Developer ID Application' | awk '{print $2}')"
+  if [ -z "$identity" ]; then
+    echo "no Developer ID certificate; leaving the build ad-hoc"
+    return 0
+  fi
+  dir="$(mktemp -d)"
+  ditto -x -k "$zip" "$dir" || { rm -rf "$dir"; return 1; }
+  app="$(find "$dir" -maxdepth 1 -name '*.app' | head -1)"
+  # No hardened runtime: the ad-hoc build has none and claims no entitlements.
+  [ -n "$app" ] &&
+    codesign --force --deep --timestamp=none --sign "$identity" "$app" &&
+    codesign --verify --deep --strict "$app" &&
+    rm -f "$zip" && ditto -c -k --keepParent "$app" "$zip"
+  rc=$?
+  rm -rf "$dir"
+  return $rc
+}
 
 commit_lockfile() {
   if [ -n "$(git status --porcelain)" ]; then
