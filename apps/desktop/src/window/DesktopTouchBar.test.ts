@@ -92,6 +92,7 @@ const layerFor = (
           }),
         allowThreadPopout: () => Effect.void,
         revealThreadPopout: () => Effect.void,
+        threadPopout: () => Effect.succeedNone,
         zoomMain: () => Effect.void,
         runMainContentsCommand: () => Effect.void,
         syncAppearance: Effect.void,

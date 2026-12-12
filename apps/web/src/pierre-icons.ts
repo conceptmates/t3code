@@ -184,14 +184,12 @@ export function hasSpecificPierreIconForFileName(fileName: string, _isDesktop = 
   return resolveFileSymbol(basenameOfPath(fileName)) !== null;
 }
 
-export function ensurePierreIconSprite(): void {
-  if (
-    typeof document === "undefined" ||
-    !document.body ||
-    document.getElementById(PIERRE_ICON_SPRITE_ID)
-  )
-    return;
-  const container = document.createElement("div");
+/** Puts the icon sprite in `target` once. An icon finds its symbol only in its own document. */
+export function ensurePierreIconSprite(
+  target = typeof document === "undefined" ? undefined : document,
+): void {
+  if (!target?.body || target.getElementById(PIERRE_ICON_SPRITE_ID)) return;
+  const container = target.createElement("div");
   container.id = PIERRE_ICON_SPRITE_ID;
   container.setAttribute("aria-hidden", "true");
   container.style.position = "absolute";
@@ -202,5 +200,5 @@ export function ensurePierreIconSprite(): void {
   // The minimal sheet carries the chevron, dot, and lock slots our own chrome
   // shares with the tree rows.
   container.innerHTML = `${getBuiltInSpriteSheet("minimal")}${T3_ICON_SPRITE}`;
-  document.body.append(container);
+  target.body.append(container);
 }
