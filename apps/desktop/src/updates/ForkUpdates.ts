@@ -394,8 +394,10 @@ const make = Effect.gen(function* () {
         return Effect.void;
       },
     ),
-    checkForUpdates,
+    checkForUpdates: () => checkForUpdates,
     downloadUpdate,
+    // The install helper swaps the bundle itself; there is no Squirrel ZIP to stage.
+    prepareInstall: Effect.void,
     quitAndInstall,
     on: Effect.fn("ForkUpdates.on")(function (eventName, listener) {
       const untyped = listener as unknown as (...args: Array<unknown>) => void;

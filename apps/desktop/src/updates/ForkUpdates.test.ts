@@ -159,7 +159,7 @@ describe("fork update check", () => {
       const offered: Array<unknown> = [];
       yield* engine.value.updater.on("update-available", (info: unknown) => offered.push(info));
 
-      yield* engine.value.updater.checkForUpdates;
+      yield* engine.value.updater.checkForUpdates(false);
 
       assert.deepEqual(offered, [
         {
