@@ -1,4 +1,5 @@
 import type { DeviceSummary, ScopedThreadRef } from "@t3tools/contracts";
+import { useMessages } from "gt-react";
 import { Check, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -21,6 +22,7 @@ const deviceKey = (device: Pick<DeviceSummary, "hostId" | "id">) => `${device.ho
  */
 export function DeviceTargetStatus(props: { readonly threadRef: ScopedThreadRef }) {
   const { environmentId, threadId } = props.threadRef;
+  const m = useMessages();
   const { state } = useDeviceState(environmentId);
   const open = useAtomCommand(deviceEnvironment.open, { reportFailure: false });
   const [pending, setPending] = useState(false);
@@ -57,7 +59,7 @@ export function DeviceTargetStatus(props: { readonly threadRef: ScopedThreadRef 
         toastManager.add({
           type: "error",
           title: `Could not select ${device.name}`,
-          description: formatEnvironmentQueryError(result.cause),
+          description: formatEnvironmentQueryError(result.cause, m),
         });
       }
     } finally {

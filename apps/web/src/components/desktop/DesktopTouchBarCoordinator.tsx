@@ -27,7 +27,7 @@ import {
   type TouchBarProviderInput,
 } from "../../lib/touchBarStrip";
 import { providerInstanceEntriesFor } from "../../providerInstances";
-import { useThreadShells } from "../../state/entities";
+import { useQuietThreadShells } from "../../state/entities";
 import { usePrimaryEnvironmentId } from "../../state/environments";
 import { environmentServerConfigsAtom, primaryServerProvidersAtom } from "../../state/server";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -60,7 +60,7 @@ export function DesktopTouchBarCoordinator() {
   const providerSnapshots = activeConfig?.providers ?? primaryProviders;
   const settings = activeConfig?.settings ?? primarySettings;
   const projectGroups = useProjectGroups();
-  const threads = useThreadShells();
+  const threads = useQuietThreadShells();
   const threadSortOrder = useClientSettings((value) => value.sidebarThreadSortOrder);
   const projectScopeKey = useUiStateStore((store) =>
     store.sidebarProjectScopeKeys.length === 1 ? (store.sidebarProjectScopeKeys[0] ?? null) : null,

@@ -1,4 +1,5 @@
 import type { DeviceAdbPairInput, DeviceHostSummary, EnvironmentId } from "@t3tools/contracts";
+import { useMessages } from "gt-react";
 import { useRef, useState } from "react";
 
 import { deviceEnvironment } from "~/state/device";
@@ -44,6 +45,7 @@ export function AndroidPairingDialog(props: {
   readonly hosts: ReadonlyArray<DeviceHostSummary>;
   readonly onClose: () => void;
 }) {
+  const m = useMessages();
   const pair = useAtomCommand(deviceEnvironment.adbPair, { reportFailure: false });
   const [hostId, setHostId] = useState(props.hosts[0]?.id);
   const [method, setMethod] = useState<"qr" | "code">("qr");
@@ -73,7 +75,7 @@ export function AndroidPairingDialog(props: {
     const result = await pair({ environmentId: props.environmentId, input });
     if (request !== requestRef.current) return;
     if (result._tag === "Failure") {
-      setStatus({ kind: "failed", message: formatEnvironmentQueryError(result.cause) });
+      setStatus({ kind: "failed", message: formatEnvironmentQueryError(result.cause, m) });
       return;
     }
     toastManager.add({
