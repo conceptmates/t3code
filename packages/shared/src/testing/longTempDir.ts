@@ -1,6 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- runs once at test setup, outside any Effect runtime.
 import * as NodeFS from "node:fs";
-import * as HostProcess from "../HostProcess.ts";
 
 // Temp directories are compared against their canonical form throughout the
 // suites: sources under test resolve symlinks before comparing paths
@@ -13,7 +12,8 @@ import * as HostProcess from "../HostProcess.ts";
 // - macOS TMPDIR passes through the `/var` → `/private/var` symlink.
 // Node reads the temp-dir variables on every os.tmpdir() call, so pointing
 // them at the canonical form fixes every temp directory the suite makes.
-const platform = HostProcess.Platform.defaultValue();
+// oxlint-disable-next-line t3code/no-global-process-runtime -- test bootstrap needs the real host before Effect is loaded.
+const platform = process.platform;
 const candidates = platform === "win32" ? ["TEMP", "TMP"] : ["TMPDIR", "TEMP", "TMP"];
 for (const name of candidates) {
   const raw = process.env[name];

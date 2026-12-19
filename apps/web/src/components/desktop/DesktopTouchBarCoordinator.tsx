@@ -6,8 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
 import { useHandleNewThread, useNewThreadHandler } from "../../hooks/useHandleNewThread";
-import { useProjectGroups } from "../../hooks/useProjectGroups";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
+import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
 import { useDesktopTouchBar } from "../../hooks/useDesktopTouchBar";
 import { startNewThreadFromContext } from "../../lib/chatThreadActions";
 import {
@@ -59,7 +59,7 @@ export function DesktopTouchBarCoordinator() {
   const primarySettings = usePrimarySettings();
   const providerSnapshots = activeConfig?.providers ?? primaryProviders;
   const settings = activeConfig?.settings ?? primarySettings;
-  const projectGroups = useProjectGroups();
+  const projectGroups = useSidebarProjectGroups();
   const threads = useQuietThreadShells();
   const threadSortOrder = useClientSettings((value) => value.sidebarThreadSortOrder);
   const projectScopeKey = useUiStateStore((store) =>
