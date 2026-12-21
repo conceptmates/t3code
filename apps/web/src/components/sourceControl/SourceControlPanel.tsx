@@ -1,3 +1,4 @@
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type {
   CommitGraphCommit,
@@ -8,6 +9,7 @@ import type {
 } from "@t3tools/contracts";
 import { COMMIT_GRAPH_DEFAULT_PAGE_SIZE, WorkingCopyCommitFailedError } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { useMessages } from "gt-react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -23,7 +25,6 @@ import { commitGraphEnvironment } from "~/state/commitGraph";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsEnvironment } from "~/state/vcs";
-import { formatRelativeTimeLabel } from "../../timestampFormat";
 import { PierreEntryIcon } from "../chat/PierreEntryIcon";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
@@ -613,6 +614,7 @@ export function SourceControlPanel({
 }
 
 function CommitSummary({ commit }: { readonly commit: CommitGraphCommit }) {
+  const messages = useMessages();
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       {commit.refs.map((commitRef) => (
@@ -622,7 +624,7 @@ function CommitSummary({ commit }: { readonly commit: CommitGraphCommit }) {
       <span className="ml-auto shrink-0 text-muted-foreground text-xs">{commit.authorName}</span>
       <span className="shrink-0 font-mono text-muted-foreground text-xs">{commit.shortSha}</span>
       <span className="shrink-0 text-muted-foreground text-xs">
-        {formatRelativeTimeLabel(new Date(commit.authoredAt).toISOString())}
+        {formatRelativeTimeLabel(new Date(commit.authoredAt).toISOString(), messages)}
       </span>
     </span>
   );
