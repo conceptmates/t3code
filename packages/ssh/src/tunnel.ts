@@ -734,8 +734,8 @@ if ! t3_runtime_ready; then
   }
   # The checksums fetch is the first request, so it is where an unpublished
   # version (a self-built app, or a platform with no archive) surfaces.
-  if ! T3_FETCH_ERROR="$(t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/SHA256SUMS" "$T3_STAGING/SHA256SUMS" @@T3_ARCHIVE_CHECKSUMS_SECONDS@@ 2>&1)"; then
-    printf 'No t3 %s release archive is published for %s-%s (%s: %s).\\nSelf-built apps have no release to download; relaunch with T3CODE_SSH_REMOTE_VERSION set to a published version.\\n' "$T3_ARCHIVE_VERSION" "$T3_PLATFORM" "$T3_ARCH" "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION" "$T3_FETCH_ERROR" >&2
+  if ! (t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/SHA256SUMS" "$T3_STAGING/SHA256SUMS" @@T3_ARCHIVE_CHECKSUMS_SECONDS@@); then
+    printf 'Self-built apps have no release to download for %s; relaunch with T3CODE_SSH_REMOTE_VERSION set to a published version.\\n' "$T3_PLATFORM_KEY" >&2
     exit 1
   fi
   t3_fetch "$T3_RELEASE_BASE_URL/v$T3_ARCHIVE_VERSION/$T3_ARCHIVE" "$T3_STAGING/$T3_ARCHIVE" @@T3_ARCHIVE_DOWNLOAD_SECONDS@@

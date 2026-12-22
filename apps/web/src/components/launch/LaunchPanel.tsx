@@ -18,7 +18,11 @@ import { projectEnvironment } from "~/state/projects";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { cn } from "~/lib/utils";
-import { setProjectFileQueryData, useProjectFileQuery } from "../files/projectFilesQueryState";
+import {
+  confirmProjectFileQueryData,
+  setProjectFileQueryData,
+  useProjectFileQuery,
+} from "../files/projectFilesQueryState";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -106,7 +110,13 @@ export function LaunchPanel({
       return;
     }
     setEditError(null);
-    setProjectFileQueryData(environmentId, cwd, LAUNCH_JSON_RELATIVE_PATH, nextContents);
+    setProjectFileQueryData(
+      environmentId,
+      cwd,
+      LAUNCH_JSON_RELATIVE_PATH,
+      nextContents,
+      contents ?? "",
+    );
     const result = await writeFile({
       environmentId,
       input: { cwd, relativePath: LAUNCH_JSON_RELATIVE_PATH, contents: nextContents },
@@ -115,7 +125,7 @@ export function LaunchPanel({
       setEditError("Failed to write launch.json.");
       return;
     }
-    fileQuery.refresh();
+    confirmProjectFileQueryData(environmentId, cwd, LAUNCH_JSON_RELATIVE_PATH, nextContents);
     onRefresh();
   };
 
